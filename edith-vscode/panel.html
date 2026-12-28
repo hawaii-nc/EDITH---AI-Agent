@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Edith</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{nonce}}'; img-src {{images}}; style-src {{source}};">
+<link rel="stylesheet" href="{{css}}">
+{{head}}
+</head>
+<body>
+<header>
+  <div id="call">
+    <div id="portrait" aria-hidden="true">
+      <i class="photo"></i><i class="photo ghost a"></i><i class="photo ghost b"></i>
+    </div>
+    <div id="line">
+      <h1>Edith</h1>
+      <div id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="status" hidden><i></i></div>
+      <div id="status" role="status"></div>
+      <div id="left" hidden></div>
+      <span id="project"></span><select id="projects" aria-label="Project folder"></select>
+    </div>
+  </div>
+  <nav>
+    <button data-send="new" title="Start fresh. Saved memory stays.">New chat</button>
+    <button data-send="chats" title="Go back to an earlier chat">Chats</button>
+    <button data-send="undo" title="Put back the files Edith changed last">Undo</button>
+    <button data-send="about" title="Tell Edith about yourself">About me</button>
+    <button data-send="gemini" title="Let Gemini read web pages for Edith, with your own free key">Faster web</button>
+    <button data-send="memory" title="What Edith has noted down">Memory</button>
+    <button data-send="personality" title="Change how Edith talks and thinks">Personality</button>
+    <button data-send="sleep" title="Unload Edith and free about 24 GB of memory. Your next message wakes her.">Sleep</button>
+  </nav>
+</header>
+<main id="log" aria-live="polite"></main>
+<footer>
+  <div id="chips"></div>
+  <div id="pictures" hidden></div>
+  <textarea id="input" rows="2" placeholder="Talk to Edith, or paste a picture" aria-label="Message to Edith"></textarea>
+  <div id="bar">
+    <button id="snap" title="Take a picture of your screen, then ask about it">Snap screen</button>
+    <button id="pick" title="Give Edith a picture. You can also paste or drop one.">Picture</button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <label title="Slower, better answers"><input type="checkbox" id="think"> Think harder</label>
+    <label title="Change files without asking first. Commands, moves and deletes always ask."><input type="checkbox" id="auto"> Edit without asking</label>
+    <label title="Uses fewer processor cores, for battery, games or heavy programs. She works slower."><input type="checkbox" id="quiet"> Quiet mode</label>
+    <label title="Lets Edith see your open windows and use your mouse and keyboard. She asks before the first press in each app. Off until you tick it."><input type="checkbox" id="screen"> Use my screen</label>
+    <label title="Lets Edith use Discord as whoever is signed in there. For the Discord app, also tick Use my screen. Off until you tick it."><input type="checkbox" id="discord"> Use Discord</label>
+    <label id="autosend" hidden title="Lets Edith send forms by herself on job sites and sites you have approved, at most 10 a day. She still asks about work permits, salary, legal and personal questions."><input type="checkbox" id="forms"> Send forms herself</label>
+    <button id="send" class="main">Send</button>
+  </div>
+</footer>
+{{boot}}
+<script nonce="{{nonce}}" src="{{js}}"></script>
+</body>
+</html>

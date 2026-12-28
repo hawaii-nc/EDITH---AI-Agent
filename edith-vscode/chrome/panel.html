@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edith</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body data-state="closed">
+<header>
+  <div id="face" aria-hidden="true"></div>
+  <div id="line">
+    <h1>Edith</h1>
+    <div id="status" role="status">Connecting</div>
+  </div>
+</header>
+<section id="tab" aria-label="The tab Edith can see">
+  <div id="name"><strong id="title">No tab shared</strong><span id="where">Press the Edith button at the top of Chrome to show me a page.</span></div>
+  <button id="unshare" hidden>Stop sharing</button>
+</section>
+<main id="log" aria-live="polite"></main>
+<footer>
+  <div id="video" hidden>
+    <button id="back" title="Back 10 seconds">10 s back</button>
+    <button id="toggle" class="main">Pause</button>
+    <button id="ahead" title="Forward 30 seconds">30 s on</button>
+    <form id="jump"><input id="time" placeholder="0:00" aria-label="Jump to a time, such as 22:45" autocomplete="off" size="6"></form>
+    <label id="ads" title="When YouTube shows Skip, I move your mouse to it, press it and put the mouse back" hidden><input type="checkbox" id="skip" checked> Press Skip on ads</label>
+  </div>
+  <div id="chips">
+    <button data-ask="Sum up this page in a few short points.">Sum this up</button>
+    <button data-ask="What matters most on this page for me, and is there something I should do?">What matters here?</button>
+  </div>
+  <textarea id="input" rows="2" placeholder="Ask about this page, or tell me what to do on it" aria-label="Message to Edith"></textarea>
+  <div id="bar"><span id="tip"></span><button id="send" class="main">Send</button></div>
+</footer>
+<script src="say.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

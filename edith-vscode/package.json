@@ -1,0 +1,32 @@
+{
+  "name": "ask-edith",
+  "displayName": "Edith",
+  "description": "Your own local assistant: files, documents, research, code and circuits, anywhere on your computer.",
+  "publisher": "local",
+  "version": "2.0.0",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": { "activitybar": [{ "id": "edith", "title": "Edith", "icon": "icon.svg" }] },
+    "views": { "edith": [{ "id": "edith.chat", "name": "Edith", "type": "webview" }] },
+    "commands": [
+      { "command": "edith.open", "title": "Edith: Talk", "icon": "$(comment-discussion)" },
+      { "command": "edith.fix", "title": "Edith: What's wrong here?", "icon": "$(wrench)" },
+      { "command": "edith.undo", "title": "Edith: Undo Last Change" },
+      { "command": "edith.personality", "title": "Edith: Edit Personality (EDITH.md)" },
+      { "command": "edith.memory", "title": "Edith: Open Memory" },
+      { "command": "edith.sleep", "title": "Edith: Sleep (Free Her Memory)" },
+      { "command": "edith.log", "title": "Edith: Open Action Log" }
+    ],
+    "keybindings": [{ "command": "edith.open", "key": "ctrl+alt+e" }],
+    "menus": {
+      "editor/title": [
+        { "command": "edith.open", "group": "navigation" },
+        { "command": "edith.fix", "group": "navigation" }
+      ],
+      "editor/context": [{ "command": "edith.fix", "group": "navigation" }]
+    }
+  }
+}

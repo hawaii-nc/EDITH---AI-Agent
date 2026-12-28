@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Edith",
+  "version": "1.0.0",
+  "description": "Show Edith the tab you have open. She runs on this computer, and only sees a tab when you press her button.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAte+EFFRuIWAv8i1H2e77+uFS6saLu/BpGg1LIK4wfgJEWWBU+IueLXaWWe5RdOeIsggXybQUh0zBZ+23Nbsopy/T9OjmwlBrbnAHqie0JpQHbG514OzCDkBBusIFpbYUP2TeHuZGdlHbnfGYP3JutoY1ou14URTUmanc3h9tAFQwKW7wk1CuZvR/H+tDcKe6PFuJP9vn/82EclF80J+ePNkUdJ9OFnAhkBz4isePvxoFz67VYIqY+rVqdo2R0wpgJZO5wVGfMa+46c3csfXEp5T0THs11McPxX2vYlOqY+kvt2dvt8Y/VcZLaOITDkcjWydRpkWzYwclhRtPT5kYpwIDAQAB",
+  "minimum_chrome_version": "120",
+  "incognito": "not_allowed",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:47615/*",
+    "http://127.0.0.1:47616/*",
+    "http://127.0.0.1:47617/*"
+  ],
+  "background": {
+    "service_worker": "start.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "Show Edith this tab",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E"
+      }
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' http://127.0.0.1:47615 http://127.0.0.1:47616 http://127.0.0.1:47617"
+  }
+}

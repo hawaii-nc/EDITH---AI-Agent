@@ -1,0 +1,85 @@
+#if defined(__AVX2__) && defined(__FMA__) && defined(__F16C__)
+// Edith: attention for 1 to 24 new words. Every older word (key and value) is unpacked once and used by all heads that share it
+// and all new words. Same steps in the same order as the stock path for one word, so the result is the same to the last bit.
+static bool edith_attention(const ggml_compute_params * params, ggml_tensor * dst) {
+    const ggml_tensor * q = dst->src[0], * k = dst->src[1], * v = dst->src[2], * mask = dst->src[3];
+    const int64_t DK = k->ne[0], DV = v->ne[0], N = q->ne[1], H = q->ne[2], KV = k->ne[1], G = k->ne[2];
+    float scale, max_bias, softcap; memcpy(&scale, (float *) dst->op_params + 0, 4); memcpy(&max_bias, (float *) dst->op_params + 1, 4); memcpy(&softcap, (float *) dst->op_params + 2, 4);
+#ifdef EDITH_CHECK
+    if (N > 1) { return false; }
+#endif
+    if (params->use_ref || N > 24 || q->ne[3] != 1 || KV < 512 || k->type != GGML_TYPE_F16 || v->type != GGML_TYPE_F16 || q->type != GGML_TYPE_F32 || DK % 32 || DV % 16 ||
+        G != v->ne[2] || H % G || max_bias != 0.0f || softcap != 0.0f || dst->src[4] || dst->src[5] || dst->src[6] || dst->src[7] || ggml_is_numa()) { return false; }
+    const int ith = params->ith, nth = params->nth; const int64_t part = 2 + DV, per = H / G, chunk = (KV + nth - 1) / nth, ic0 = ith * chunk, ic1 = std::min(ic0 + chunk, KV);
+    enum { R = 8 };   // older words per turn: few enough to stay in the first cache
+    const int64_t own = N * H * part + R * (DK + DV) + DV + 64; float * base = (float *) params->wdata;
+    auto parts = [&](int t, int64_t n, int64_t h) { return (float *) GGML_PAD((uintptr_t)(base + t * own), 64) + (n * H + h) * part; };
+    float * kf = parts(ith, N, 0), * vf = kf + R * DK;
+    for (int64_t r = 0; r < N * H; ++r) { float * p = parts(ith, 0, r); memset(p, 0, part * sizeof(float)); p[0] = -INFINITY; }
+    const bool per_head = mask && mask->ne[2] > 1;
+    auto open = [&](int64_t n, int64_t h, int64_t ic) { return mask ? GGML_CPU_FP16_TO_FP32(*(const ggml_fp16_t *) ((const char *) mask->data + ic * 2 + n * mask->nb[1] + (per_head ? (h % mask->ne[2]) * mask->nb[2] : 0))) : 0.0f; };
+    for (int64_t g = 0; g < G; ++g) for (int64_t ic = ic0; ic < ic1; ic += R) {
+        const int rows = (int) std::min<int64_t>(R, ic1 - ic); bool ready[R] = {};
+        for (int64_t n = 0; n < N; ++n) for (int64_t h = g * per; h < (g + 1) * per; ++h) {
+            float mv[R]; int at[R], m = 0;
+            for (int r = 0; r < rows; ++r) {
+                const float x = open(n, h, ic + r); if (x == -INFINITY) continue;
+                mv[m] = x; at[m++] = r;
+                if (ready[r]) continue;
+                ready[r] = true;
+                const ggml_fp16_t * kd = (const ggml_fp16_t *) ((const char *) k->data + (ic + r) * k->nb[1] + g * k->nb[2]), * vd = (const ggml_fp16_t *) ((const char *) v->data + (ic + r) * v->nb[1] + g * v->nb[2]);
+                for (int64_t i = 0; i < DK; i += 8) _mm256_storeu_ps(kf + r * DK + i, _mm256_cvtph_ps(_mm_loadu_si128((const __m128i *)(kd + i))));
+                for (int64_t i = 0; i < DV; i += 8) _mm256_storeu_ps(vf + r * DV + i, _mm256_cvtph_ps(_mm_loadu_si128((const __m128i *)(vd + i))));
+            }
+            if (!m) continue;
+            const float * qr = (const float *) ((const char *) q->data + n * q->nb[1] + h * q->nb[2]); float dots[R];
+            auto sum4 = [](const __m256 * a) {
+                const __m256 x = _mm256_add_ps(_mm256_add_ps(a[0], a[1]), _mm256_add_ps(a[2], a[3])); __m128 y = _mm_add_ps(_mm256_castps256_ps128(x), _mm256_extractf128_ps(x, 1));
+                y = _mm_add_ps(y, _mm_movehl_ps(y, y)); return _mm_cvtss_f32(_mm_add_ss(y, _mm_movehdup_ps(y)));
+            };
+            for (int j = 0; j < m; j += 2) {   // two older words side by side
+                const float * x0 = kf + at[j] * DK, * x1 = j + 1 < m ? kf + at[j + 1] * DK : x0; __m256 a[4], b[4]; for (int l = 0; l < 4; ++l) a[l] = b[l] = _mm256_setzero_ps();
+                for (int64_t i = 0; i < DK; i += 32) for (int l = 0; l < 4; ++l) {
+                    const __m256 y = _mm256_loadu_ps(qr + i + 8 * l); a[l] = _mm256_fmadd_ps(_mm256_loadu_ps(x0 + i + 8 * l), y, a[l]); b[l] = _mm256_fmadd_ps(_mm256_loadu_ps(x1 + i + 8 * l), y, b[l]);
+                }
+                dots[j] = sum4(a); if (j + 1 < m) dots[j + 1] = sum4(b);
+            }
+            float * p = parts(ith, n, h), * acc = p + 2; float M = p[0], S = p[1], ms[R], vs[R]; bool up = false;
+            for (int j = 0; j < m; ++j) {
+                float s = dots[j]; s = s*scale; s += mv[j]; ms[j] = vs[j] = 1.0f; const float Mold = M;
+                if (s > M) { M = s; ms[j] = expf(Mold - M); up = true; } else { vs[j] = expf(s - M); }
+                S = S*ms[j] + vs[j];
+            }
+            p[0] = M; p[1] = S;
+            for (int64_t i = 0; i < DV; i += 16) {
+                __m256 a = _mm256_loadu_ps(acc + i), b = _mm256_loadu_ps(acc + i + 8);
+                for (int j = 0; j < m; ++j) {
+                    const float * w = vf + at[j] * DV + i; const __m256 x = _mm256_broadcast_ss(vs + j);
+                    if (up) { const __m256 z = _mm256_broadcast_ss(ms + j); a = _mm256_mul_ps(a, z); b = _mm256_mul_ps(b, z); }
+                    a = _mm256_fmadd_ps(_mm256_loadu_ps(w), x, a); b = _mm256_fmadd_ps(_mm256_loadu_ps(w + 8), x, b);
+                }
+                _mm256_storeu_ps(acc + i, a); _mm256_storeu_ps(acc + i + 8, b);
+            }
+        }
+    }
+    ggml_barrier(params->threadpool);
+    float * F = vf + R * DV;   // put the shares of all cores together
+    for (int64_t r = ith; r < N * H; r += nth) {
+        float M_final = -INFINITY, S_final = 0.0f; memset(F, 0, DV * sizeof(float));
+        for (int t = 0; t < nth; ++t) {
+            if (t * chunk >= KV) continue;
+            const float * p = parts(t, r / H, r % H); const float M_chunk = p[0], S_chunk = p[1]; const float * VKQ_chunk = p + 2;
+            if (S_chunk == 0.0f) continue;
+            const float M_new = fmaxf(M_final, M_chunk), scale_old = expf(M_final - M_new), scale_new = expf(M_chunk - M_new);
+            for (int64_t d = 0; d < DV; ++d) { F[d] = F[d] * scale_old + VKQ_chunk[d] * scale_new; }
+            S_final = S_final * scale_old + S_chunk * scale_new; M_final = M_new;
+        }
+        if (S_final != 0.0f) { const float S_inv = 1.0f / S_final; ggml_vec_scale_f32(DV, F, S_inv); }
+        memcpy((char *) dst->data + (r % H + (r / H) * dst->ne[1]) * dst->nb[1], F, dst->nb[1]);
+    }
+    return true;
+}
+#else
+static bool edith_attention(const ggml_compute_params *, ggml_tensor *) { return false; }
+#endif
+

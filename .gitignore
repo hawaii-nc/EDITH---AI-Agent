@@ -1,0 +1,81 @@
+# Private: keys, passwords and sign-ins
+.env*
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+*.dpapi
+id_rsa*
+id_ed25519*
+id_ecdsa*
+edith_jetson*
+.ssh/
+.git-credentials
+.npmrc
+.netrc
+secrets*
+credentials*
+link.json
+
+# Private: what Edith keeps about people (her .edith folder) and what she made for them
+.edith/
+about.json
+chats/
+memory/
+actions.log
+undo*
+control.json
+speed.json
+desktop.json
+forms.json
+kept.json
+turn.json
+pace.json
+quiet.json
+browser/
+browser-2/
+window/
+cache/
+Edith Library/
+Sent/
+Screenshots/
+screenshot*
+Screenshot*
+*.log
+*.err
+
+# Personal papers never belong here
+*.docx
+*.xlsx
+*.pdf
+*[Rr]esume*
+*[Ii]nternship*
+*[Aa]pplication[ _-]*
+
+# Too big, or made by somebody else: model weights and engine programs. README.md says where to get them
+*.gguf
+*.safetensors
+*.dll
+*.dll.original
+*.exe
+*.so
+*.so.*
+*.o
+*.obj
+*.cache
+*.zip
+*.7z
+*.tar*
+model/blobs/
+jetson/model/
+jetson/engine/
+jetson/download/
+
+# Made again by the scripts
+*.vsix
+__pycache__/
+*.pyc
+node_modules/
+engine/tests/answer-*.json
+edith-vscode/test/kicad/

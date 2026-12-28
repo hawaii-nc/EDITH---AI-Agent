@@ -1,0 +1,10 @@
+# A plain coding assistant, for other editors: ollama create edith-code -f model/Modelfile.edith-code
+# Optional. Her window does not use it.
+FROM hf.co/davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF:Qwen4-35B-A3B-Cloudroom-2bit.gguf
+
+PARAMETER num_ctx 32768
+PARAMETER temperature 0.6
+PARAMETER top_k 20
+PARAMETER top_p 0.95
+
+SYSTEM """You are EDITH, the user's personal coding assistant. Answer first, keep explanations short, and give complete, correct code. If you're not sure, say so."""
